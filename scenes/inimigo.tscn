@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://bg25xo1a0vk4p"]
 
-[ext_resource type="Script" uid="uid://6h36jkgdylf2" path="res://scripts/inimigo.gd" id="1_inim"]
-[ext_resource type="Texture2D" uid="uid://ddwvyfr6ueeor" path="res://assets/_unused/4b4ea8e0-d8d3-4920-b838-dc87afa85e7a.png" id="2_61lki"]
+[ext_resource type="Script" path="res://scripts/inimigo_lata.gd" id="1_inim"]
+[ext_resource type="Texture2D" path="res://assets/lata_sheet.png" id="2_tex"]
 [ext_resource type="AudioStream" uid="uid://bctrk8nmpm1nu" path="res://assets/sfx/lumora_studios-pixel-explosion-319166.mp3" id="3_21tsg"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_inim"]
-radius = 30.016663
+radius = 30.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_61lki"]
 radius = 27.018513
@@ -13,7 +13,7 @@ radius = 27.018513
 [sub_resource type="Animation" id="Animation_attack"]
 resource_name = "attack"
 length = 0.6
-step = 0.1
+step = 0.04
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -21,17 +21,51 @@ tracks/0/path = NodePath("Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.12, 0.22, 0.38),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 1,
-"values": [12, 13, 14, 15, 16, 17]
+"values": [15, 16, 17, 18]
+}
+
+[sub_resource type="Animation" id="Animation_death"]
+resource_name = "death"
+length = 0.6
+step = 0.04
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.24, 0.36, 0.48),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 1,
+"values": [20, 21, 22, 23, 24]
+}
+
+[sub_resource type="Animation" id="Animation_hurt"]
+resource_name = "hurt"
+length = 0.24
+step = 0.04
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.16),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [10, 11, 12]
 }
 
 [sub_resource type="Animation" id="Animation_idle"]
 resource_name = "idle"
-length = 0.6
+length = 0.8
 loop_mode = 1
-step = 0.1
+step = 0.04
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -39,17 +73,17 @@ tracks/0/path = NodePath("Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.2, 0.4, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 1,
-"values": [0, 1, 2, 3, 4, 5]
+"values": [0, 1, 2, 3]
 }
 
 [sub_resource type="Animation" id="Animation_walk"]
 resource_name = "walk"
 length = 0.6
 loop_mode = 1
-step = 0.1
+step = 0.04
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -57,45 +91,46 @@ tracks/0/path = NodePath("Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.15, 0.3, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 1,
-"values": [6, 7, 8, 9, 10, 11]
+"values": [5, 6, 7, 8]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_inim"]
 _data = {
 &"attack": SubResource("Animation_attack"),
+&"death": SubResource("Animation_death"),
+&"hurt": SubResource("Animation_hurt"),
 &"idle": SubResource("Animation_idle"),
 &"walk": SubResource("Animation_walk")
 }
 
-[node name="inimigo" type="CharacterBody2D" unique_id=29915603]
-modulate = Color(0.3074179, 0.43489748, 0.87921506, 1)
+[node name="inimigo" type="CharacterBody2D"]
 texture_filter = 1
 script = ExtResource("1_inim")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=589961991]
-position = Vector2(-11.749997, -27.875002)
-scale = Vector2(0.6194445, 0.6167582)
-texture = ExtResource("2_61lki")
-hframes = 6
-vframes = 8
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -39)
+scale = Vector2(1.15, 1.15)
+texture = ExtResource("2_tex")
+hframes = 5
+vframes = 5
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1536473521]
-position = Vector2(-6, -31)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -36)
 shape = SubResource("CircleShape2D_inim")
 
-[node name="AttackArea" type="Area2D" parent="CollisionShape2D" unique_id=951492629]
+[node name="AttackArea" type="Area2D" parent="CollisionShape2D"]
 position = Vector2(100, -8)
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="CollisionShape2D/AttackArea" unique_id=2122877724]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CollisionShape2D/AttackArea"]
 position = Vector2(-100, 10)
 shape = SubResource("CircleShape2D_61lki")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=138493514]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries/ = SubResource("AnimationLibrary_inim")
 
-[node name="SomMorte" type="AudioStreamPlayer2D" parent="." unique_id=907409173]
+[node name="SomMorte" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("3_21tsg")
