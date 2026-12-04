@@ -18,6 +18,15 @@ signal dificuldade_subiu(nivel: int)
 # Chance (0 a 1) de cada spawn ser uma caixinha em vez de uma lata
 @export_range(0.0, 1.0) var chance_suco: float = 0.4
 
+# ------------------------------
+# Elite (chefinho): nasce a cada N abates
+# ------------------------------
+@export_category("Elite")
+@export var cena_inimigo_elite: PackedScene = preload("res://scenes/inimigo_elite.tscn")
+@export var tamanho_pool_elite: int = 3
+# A cada quantos inimigos derrotados nasce um elite
+@export var abates_por_elite: int = 50
+
 @export var jogador: Node2D
 
 # ------------------------------
@@ -67,6 +76,9 @@ var _area_mapa: Rect2 = Rect2(-69.0, -107.0, 2530.0, 1584.0)
 # ------------------------------
 var pool_inimigos: Array[Inimigo] = []
 var pool_suco: Array[Inimigo] = []
+var pool_elite: Array[Inimigo] = []
+# Elites que "deviam" ter nascido mas ainda não havia vaga no pool
+var _elites_pendentes: int = 0
 var timer_spawn: Timer
 
 # ------------------------------
@@ -99,6 +111,9 @@ func _inicializar_pool() -> void:
 
 	if cena_inimigo_suco != null:
 		_criar_pool(cena_inimigo_suco, tamanho_pool_suco, pool_suco)
+
+	if cena_inimigo_elite != null:
+		_criar_pool(cena_inimigo_elite, tamanho_pool_elite, pool_elite)
 
 
 func _criar_pool(cena: PackedScene, tamanho: int, destino: Array[Inimigo]) -> void:
@@ -138,6 +153,7 @@ func _on_inimigo_derrotado(inimigo: Inimigo) -> void:
 	total_derrotados += 1
 	inimigo_derrotado.emit(total_derrotados)
 	_verificar_dificuldade()
+	_verificar_elite()
 
 	_adicionar_xp(inimigo.xp_reward)
 
@@ -193,6 +209,12 @@ func _gerar_inimigo() -> void:
 	if jogador == null:
 		return
 
+	# Elite atrasado (pool estava cheio): tenta de novo a cada tick
+	if _elites_pendentes > 0 and _renascer_do_pool(pool_elite):
+		_elites_pendentes -= 1
+		print("DEBUG: elite apareceu!")
+		return
+
 	# Sorteia se esta vaga será uma caixinha de suco ou uma lata
 	var quer_suco: bool = not pool_suco.is_empty() and randf() < chance_suco
 
@@ -201,6 +223,19 @@ func _gerar_inimigo() -> void:
 
 	# Sem caixinha livre (ou não sorteada): nasce uma lata
 	_renascer_do_pool(pool_inimigos)
+
+
+# A cada `abates_por_elite` abates nasce um elite
+func _verificar_elite() -> void:
+	if abates_por_elite <= 0 or jogador == null:
+		return
+
+	if total_derrotados % abates_por_elite == 0:
+		_elites_pendentes += 1
+
+	if _elites_pendentes > 0 and _renascer_do_pool(pool_elite):
+		_elites_pendentes -= 1
+		print("DEBUG: elite apareceu! (abate ", total_derrotados, ")")
 
 
 # Sobe a dificuldade a cada N abates (vale para os inimigos que nascerem daqui para frente)
@@ -350,9 +385,19 @@ func debug_subir_dificuldade() -> void:
 	dificuldade_subiu.emit(nivel_dificuldade)
 
 
+# Faz nascer um elite na hora (teste)
+func debug_gerar_elite() -> void:
+	if jogador == null:
+		return
+	if _renascer_do_pool(pool_elite):
+		print("DEBUG: elite gerado pelo comando de teste.")
+	else:
+		print("DEBUG: não há elite livre no pool.")
+
+
 # Atualiza todos os inimigos existentes no pool.
 func _atualizar_visibilidade_numeros_dano() -> void:
-	for inimigo in pool_inimigos + pool_suco:
+	for inimigo in pool_inimigos + pool_suco + pool_elite:
 		if is_instance_valid(inimigo):
 			inimigo.mostrar_numeros_dano = debug_numeros_dano_ativos
 
@@ -385,4 +430,13 @@ func _input(event: InputEvent) -> void:
 		and event.keycode == KEY_Z
 	):
 		debug_subir_dificuldade()
+		get_viewport().set_input_as_handled()
+
+	# Ctrl + Shift + B: faz nascer um elite na hora.
+	elif (
+		event.ctrl_pressed
+		and event.shift_pressed
+		and event.keycode == KEY_B
+	):
+		debug_gerar_elite()
 		get_viewport().set_input_as_handled()
