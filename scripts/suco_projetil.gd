@@ -85,6 +85,7 @@ func _on_body_entered(body: Node) -> void:
 		global_position = centro - dir * RECUO_IMPACTO
 	z_index = 5
 
+	Sons.tocar("gota_splat", global_position)
 	_efeito_impacto()
 	_terminar(QUADROS_ACERTO)
 

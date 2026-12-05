@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/inimigo_suco.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/suco_sheet.png" id="2_tex"]
-[ext_resource type="AudioStream" uid="uid://bctrk8nmpm1nu" path="res://assets/sfx/lumora_studios-pixel-explosion-319166.mp3" id="3_sfx"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_suco"]
 radius = 28.0
@@ -108,7 +107,7 @@ script = ExtResource("1_script")
 max_health = 30
 speed = 70.0
 damage = 8
-xp_reward = 8
+xp_reward = 10
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -125,5 +124,3 @@ shape = SubResource("CircleShape2D_suco")
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries/ = SubResource("AnimationLibrary_suco")
 
-[node name="SomMorte" type="AudioStreamPlayer2D" parent="."]
-stream = ExtResource("3_sfx")

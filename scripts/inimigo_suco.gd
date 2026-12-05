@@ -53,6 +53,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_garantir_visivel()
+	_atualizar_cor_status()
+
+	# Cego pela tinta: vaga sem rumo e não atira
+	if _tempo_disparo < 0.0 and _vagar_cego(delta):
+		return
 
 	if player == null or not is_instance_valid(player):
 		velocity = Vector2.ZERO
@@ -72,9 +77,9 @@ func _physics_process(delta: float) -> void:
 	if dist > detection_range:
 		velocity = Vector2.ZERO
 	elif dist > distancia_ideal:
-		velocity = direcao * speed
+		velocity = direcao * speed * fator_movimento()
 	elif dist < distancia_minima:
-		velocity = -direcao * speed * 0.8
+		velocity = -direcao * speed * 0.8 * fator_movimento()
 	else:
 		velocity = Vector2.ZERO
 
@@ -111,7 +116,12 @@ func _atirar() -> void:
 	_tempo_disparo = ATRASO_DISPARO
 
 
+func _prefixo_som() -> String:
+	return "suco"
+
+
 func _lancar_projetil() -> void:
+	Sons.tocar("suco_tiro", global_position)
 	var origem: Vector2 = global_position + Vector2(0, -60) # altura do canudo/boca
 	var alvo: Vector2 = player.global_position + Vector2(0, -35) # centro do corpo do tubarão
 

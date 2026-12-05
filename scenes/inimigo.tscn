@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/inimigo_lata.gd" id="1_inim"]
 [ext_resource type="Texture2D" path="res://assets/lata_sheet.png" id="2_tex"]
-[ext_resource type="AudioStream" uid="uid://bctrk8nmpm1nu" path="res://assets/sfx/lumora_studios-pixel-explosion-319166.mp3" id="3_21tsg"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_inim"]
 radius = 30.0
@@ -132,5 +131,3 @@ shape = SubResource("CircleShape2D_61lki")
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries/ = SubResource("AnimationLibrary_inim")
 
-[node name="SomMorte" type="AudioStreamPlayer2D" parent="."]
-stream = ExtResource("3_21tsg")
