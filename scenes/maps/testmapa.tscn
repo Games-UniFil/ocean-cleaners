@@ -7,16 +7,16 @@
 [ext_resource type="PackedScene" uid="uid://bu4k3fomrqpjb" path="res://scenes/ui/hud.tscn" id="8_hud"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_47y7j"]
-size = Vector2(1344.123, 40)
+size = Vector2(2030, 40)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_rrq3k"]
-size = Vector2(40, 918.8947)
+size = Vector2(40, 1347)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_etowj"]
-size = Vector2(40, 916.254)
+size = Vector2(40, 1347)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_synxb"]
-size = Vector2(1342.8745, 40)
+size = Vector2(2030, 40)
 
 [node name="testmapa" type="Node2D" unique_id=978370457]
 position = Vector2(72, 15)
@@ -31,31 +31,84 @@ texture = ExtResource("7_6ip2i")
 [node name="LimitesMapa" type="StaticBody2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce" unique_id=1984831670]
 
 [node name="ParedeCima" type="CollisionShape2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/LimitesMapa" unique_id=1122531769]
-position = Vector2(0.6241455, -438.32343)
+position = Vector2(0, -652.8)
 scale = Vector2(1.0000004, 1.0000004)
 shape = SubResource("RectangleShape2D_47y7j")
 debug_color = Color(0.7965479, 0.4186718, 0.18719077, 0.41960785)
 
 [node name="ParedeEsquerda" type="CollisionShape2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/LimitesMapa" unique_id=1224133220]
-position = Vector2(-650.97034, -0.5279846)
+position = Vector2(-994, 0)
 scale = Vector2(1.0000005, 1.0000005)
 shape = SubResource("RectangleShape2D_rrq3k")
 debug_color = Color(0.76858294, 0.4300555, 0.33283618, 0.41960785)
 
 [node name="ParedeDireita" type="CollisionShape2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/LimitesMapa" unique_id=551056132]
-position = Vector2(651.96844, 1.3201599)
+position = Vector2(994, 0)
 scale = Vector2(1.000001, 1.0000006)
 shape = SubResource("RectangleShape2D_etowj")
 debug_color = Color(0.7314111, 0.46628034, 0.24450019, 0.41960785)
 
 [node name="ParedeBaixo" type="CollisionShape2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/LimitesMapa" unique_id=16970805]
-position = Vector2(0.49926758, 438.32343)
+position = Vector2(0, 652.8)
 scale = Vector2(1.0000006, 1.0000006)
 shape = SubResource("RectangleShape2D_synxb")
 debug_color = Color(0.7914264, 0.4254623, 0.13477263, 0.41960785)
 
+[node name="Obstaculos" type="StaticBody2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce"]
+
+[node name="PlataformaNavio" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(-975, -635, -526, -635, -544, -495, -546, -374, -557, -345, -558, -268, -575, -231, -630, -220, -671, -207, -770, -181, -833, -150, -870, -256, -880, -279, -895, -74, -975, -27)
+
+[node name="BordaCima" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(-526, -635, 975, -635, 975, -500, 739, -468, 682, -423, 626, -415, 560, -424, 502, -454, 182, -529, 167, -508, 135, -511, 69, -522, 57, -573, -116, -583, -283, -559, -356, -543, -412, -531, -536, -521)
+
+[node name="PedraTopo" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(-414, -564, -353, -565, -354, -507, -412, -505)
+
+[node name="PilarMeio" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(332, -454, 446, -448, 464, -376, 464, -320, 428, -309, 369, -312)
+
+[node name="Torre" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(733, -467, 975, -500, 975, -31, 909, -125, 899, -148, 886, -148, 886, -174, 842, -174, 842, -144, 823, -144, 795, -112, 714, -101, 656, -137, 688, -193, 715, -233, 765, -245, 726, -354)
+
+[node name="PedrasDireita" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(770, 20, 841, -3, 975, 27, 975, 295, 854, 266, 795, 250, 777, 194, 748, 111)
+
+[node name="PlatoCristais" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(-975, 244, -784, 241, -622, 280, -584, 313, -531, 347, -510, 396, -496, 464, -469, 523, -403, 549, -284, 562, -231, 524, -211, 517, -190, 532, -131, 512, -77, 536, -66, 635, -975, 635)
+
+[node name="PedrasEsquerda" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(-975, -38, -890, -80, -896, 51, -924, 56, -926, 198, -975, 198)
+
+[node name="Pedra1" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(523, 104, 580, 112, 577, 159, 532, 163)
+
+[node name="Pedra2" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(-82, 375, 9, 373, -7, 423, -94, 426)
+
+[node name="Pedra3" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(-382, 370, -334, 371, -334, 405, -375, 402)
+
+[node name="Pedra4" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(-309, 409, -245, 407, -241, 453, -301, 451)
+
+[node name="Pedra5" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(634, 424, 720, 426, 710, 514, 731, 515, 770, 635, 600, 635, 591, 519, 645, 517)
+
+[node name="Pedra6" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(898, 385, 975, 371, 975, 462, 881, 449)
+
+[node name="Pedra7" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(856, 521, 975, 497, 975, 635, 860, 635)
+
+[node name="Pedra8" type="CollisionPolygon2D" parent="GeminiGeneratedImage4Kcebs4Kcebs4Kce/Obstaculos"]
+polygon = PackedVector2Array(351, 593, 403, 598, 403, 635, 353, 635)
+
+[node name="PontoPortal" type="Marker2D" parent="."]
+position = Vector2(2851.7, 336.7)
+
 [node name="player" parent="." unique_id=355656277 instance=ExtResource("7_o1wkx")]
-position = Vector2(1126, 633)
+position = Vector2(863.6, 620.8)
 
 [node name="GerenciadorInimigos" type="Node2D" parent="." unique_id=1524080481 node_paths=PackedStringArray("jogador")]
 script = ExtResource("5_47y7j")
