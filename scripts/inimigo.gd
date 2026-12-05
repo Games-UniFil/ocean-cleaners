@@ -51,13 +51,26 @@ var _velocidade_base: float = 0.0
 var _dano_base: int = 0
 var _tween_morte: Tween = null # animação de sumiço ao morrer (precisa ser cancelada ao renascer)
 
+# Efeitos de status causados pelos ataques do jogador
+# Lentidão (choque da água-viva): multiplica a velocidade até o tempo acabar
+var _lento_ate_ms: int = 0
+var _fator_lento: float = 1.0
+# Cegueira (tinta da lula): para de perseguir/atacar e fica vagando perdido
+var _cego_ate_ms: int = 0
+var _imune_cegueira_ate_ms: int = 0 # depois de enxergar de novo, fica um tempo sem poder ser cegado
+const IMUNIDADE_CEGUEIRA: float = 2.5
+var _direcao_vagar: Vector2 = Vector2.ZERO
+var _troca_vagar: float = 0.0
+
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
-@onready var som_morte: AudioStreamPlayer2D = $SomMorte
 
 
 func _ready() -> void:
+	# Jogo visto de cima: sem "chão". No modo padrão (plataforma) um corpo que encosta
+	# em cima de outro é carregado junto, como se fosse uma plataforma (arrastava os mobs/boss)
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	_vida_base = max_health
 	_dano_base = damage
 	_velocidade_base = speed
@@ -88,6 +101,11 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	_garantir_visivel()
+	_atualizar_cor_status()
+
+	# Cego pela tinta: não persegue nem ataca, só vaga
+	if not is_attacking and _vagar_cego(_delta):
+		return
 
 	if player == null or not is_instance_valid(player):
 		_stop_and_idle()
@@ -138,7 +156,7 @@ func _garantir_visivel() -> void:
 # ------------------------------
 func _chase_player() -> void:
 	var direction: Vector2 = global_position.direction_to(player.global_position)
-	velocity = direction * speed
+	velocity = direction * speed * fator_movimento()
 	move_and_slide()
 	_face_target(player.global_position)
 
@@ -225,6 +243,7 @@ func take_damage(amount: int) -> void:
 		health = 0
 		_die()
 	else:
+		_tocar_som_dano()
 		_flash_hit()
 
 
@@ -305,7 +324,8 @@ func _die() -> void:
 	# Informa ao Gerenciador qual inimigo morreu.
 	died.emit(self)
 
-	som_morte.play()
+	# Som temático por tipo (lata amassando, caixinha estourando, elite desabando)
+	Sons.tocar(_prefixo_som() + "_morte", global_position)
 
 	var tween := create_tween()
 	_tween_morte = tween
@@ -326,6 +346,15 @@ func aplicar_dificuldade(mult_vida: float, mult_dano: float, mult_velocidade: fl
 	speed = _velocidade_base * mult_velocidade
 
 
+# XP que este inimigo vale AGORA: inimigo mais forte (mais vida pela dificuldade) vale mais.
+# O expoente segura o crescimento: vida 2x dá ~1.5x de XP.
+const EXPOENTE_XP_FORCA: float = 0.6
+
+func xp_atual() -> int:
+	var forca: float = float(max_health) / float(maxi(_vida_base, 1))
+	return maxi(1, roundi(xp_reward * pow(maxf(forca, 1.0), EXPOENTE_XP_FORCA)))
+
+
 # ------------------------------
 # Renascer (chamado pelo Gerenciador de pool)
 # ------------------------------
@@ -338,6 +367,7 @@ func renascer(posicao_spawn: Vector2, alvo: Node2D) -> void:
 
 	global_position = posicao_spawn
 	player = alvo
+	_limpar_status()
 
 	health = max_health
 	state = State.IDLE
@@ -355,3 +385,99 @@ func renascer(posicao_spawn: Vector2, alvo: Node2D) -> void:
 
 	if animation_player:
 		animation_player.play("idle")
+
+
+# ------------------------------
+# Sons (cada tipo de inimigo tem os seus: "lata_hit", "suco_morte"...)
+# ------------------------------
+func _prefixo_som() -> String:
+	return "lata"
+
+
+func _tocar_som_dano() -> void:
+	Sons.tocar(_prefixo_som() + "_hit", global_position)
+
+
+# ------------------------------
+# Efeitos de status (lentidão e cegueira)
+# ------------------------------
+# fator = 0.5 deixa com metade da velocidade. Se já estiver lento, vale o mais forte.
+func aplicar_lentidao(fator: float, segundos: float) -> void:
+	if state == State.DEAD or not visible:
+		return
+	var agora: int = Time.get_ticks_msec()
+	_fator_lento = fator if agora >= _lento_ate_ms else minf(_fator_lento, fator)
+	_lento_ate_ms = maxi(_lento_ate_ms, agora + int(segundos * 1000.0))
+
+
+func aplicar_cegueira(segundos: float) -> void:
+	if state == State.DEAD or not visible:
+		return
+	var agora: int = Time.get_ticks_msec()
+	if esta_cego() or agora < _imune_cegueira_ate_ms:
+		return
+	_troca_vagar = 0.0 # escolhe uma direção nova logo
+	_cego_ate_ms = agora + int(segundos * 1000.0)
+	# Sem isso, nuvens seguidas deixavam o inimigo cego o tempo todo
+	_imune_cegueira_ate_ms = _cego_ate_ms + int(IMUNIDADE_CEGUEIRA * 1000.0)
+
+
+func esta_cego() -> bool:
+	return Time.get_ticks_msec() < _cego_ate_ms
+
+
+func esta_lento() -> bool:
+	return Time.get_ticks_msec() < _lento_ate_ms
+
+
+# Multiplicador de velocidade atual (1.0 = normal)
+func fator_movimento() -> float:
+	return _fator_lento if esta_lento() else 1.0
+
+
+func _limpar_status() -> void:
+	_lento_ate_ms = 0
+	_cego_ate_ms = 0
+	_imune_cegueira_ate_ms = 0
+	_fator_lento = 1.0
+	if sprite:
+		sprite.self_modulate = Color.WHITE
+
+
+# Andar sem rumo enquanto está cego. Devolve true se estava cego (e já se moveu).
+func _vagar_cego(delta: float) -> bool:
+	if not esta_cego():
+		return false
+
+	_troca_vagar -= delta
+	if _troca_vagar <= 0.0 or _direcao_vagar == Vector2.ZERO:
+		_direcao_vagar = Vector2.RIGHT.rotated(randf() * TAU)
+		_troca_vagar = randf_range(0.45, 0.9)
+
+	velocity = _direcao_vagar * speed * 0.45 * fator_movimento()
+	move_and_slide()
+	# Bateu em algo: vira para o outro lado (não fica empurrando a parede)
+	if get_slide_collision_count() > 0:
+		_direcao_vagar = -_direcao_vagar.rotated(randf_range(-0.6, 0.6))
+
+	if absf(velocity.x) > 1.0:
+		sprite.flip_h = velocity.x < 0.0
+	if animation_player.has_animation("walk") and animation_player.current_animation != "walk":
+		animation_player.play("walk")
+	return true
+
+
+# Cor do status no sprite (self_modulate: não briga com o piscar vermelho do dano)
+func _atualizar_cor_status() -> void:
+	if sprite == null:
+		return
+	if esta_cego():
+		# Manchado de tinta: escuro e arroxeado, "piscando" devagar
+		var o: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
+		sprite.self_modulate = Color(0.42, 0.38, 0.6).lerp(Color(0.55, 0.5, 0.75), o)
+	elif esta_lento():
+		# Eletrizado: azulado com faíscas rápidas
+		var f: float = 1.0 if (Time.get_ticks_msec() / 70) % 4 == 0 else 0.0
+		sprite.self_modulate = Color(0.7, 0.9, 1.25).lerp(Color(1.6, 1.6, 2.0), f * 0.6)
+	elif sprite.self_modulate != Color.WHITE:
+		sprite.self_modulate = Color.WHITE

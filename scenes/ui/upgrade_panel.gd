@@ -19,6 +19,8 @@ signal upgrade_escolhido
 @export var peso_ataque_bolha: float = 35.0
 @export var peso_ataque_pulso: float = 35.0
 @export var peso_ataque_ourico: float = 30.0
+@export var peso_ataque_agua_viva: float = 35.0
+@export var peso_ataque_lula: float = 35.0
 # Quantas opções aparecem na escolha de novo ataque (use 3 para sempre mostrar todas as bloqueadas)
 @export_range(1, 3) var opcoes_por_escolha_ataque: int = 2
 
@@ -28,6 +30,8 @@ signal upgrade_escolhido
 @export var peso_alcance_pulso: float = 25.0
 @export var peso_alcance_corte: float = 30.0
 @export var peso_alcance_ourico: float = 20.0
+@export var peso_alcance_agua_viva: float = 25.0
+@export var peso_alcance_lula: float = 25.0
 
 @onready var title_label: Label = %TitleLabel
 @onready var description_label: Label = %DescriptionLabel
@@ -72,6 +76,7 @@ func _ready() -> void:
 	botoes = [vida_button, dano_button, velocidade_button]
 	for i in botoes.size():
 		botoes[i].pressed.connect(_on_botao_pressed.bind(i))
+		botoes[i].mouse_entered.connect(func() -> void: Sons.tocar("clique"))
 
 	_montar_lista_de_upgrades()
 
@@ -194,10 +199,18 @@ func _mostrar_proximo() -> void:
 				description_label.text = "Escolha um ataque para ampliar"
 				opcoes = _sortear_por_peso(_opcoes_alcance(), botoes.size())
 			"ataque":
-				title_label.text = "⚔️ Novo Ataque ⚔️"
-				description_label.text = "Desbloqueie um ataque ou melhore o principal"
+				var vagas: int = mini(opcoes_por_escolha_ataque, botoes.size() - 1)
+				if not is_instance_valid(player) or player.pode_ter_novo_ataque():
+					title_label.text = "⚔️ Novo Ataque ⚔️"
+					var n: int = player.quantidade_ataques() if is_instance_valid(player) else 1
+					description_label.text = "Desbloqueie um ataque ou melhore o principal  (%d/%d ataques)" % [n, Player.LIMITE_ATAQUES]
+					opcoes = _sortear_por_peso(_opcoes_ataque(), vagas)
+				else:
+					# Build completa: no lugar de ataque novo, fortalece os que já tem
+					title_label.text = "⚔️ Build Completa ⚔️"
+					description_label.text = "Limite de %d ataques: fortaleça os seus" % Player.LIMITE_ATAQUES
+					opcoes = _sortear_por_peso(_opcoes_alcance(), vagas)
 				# Reserva um botão para o upgrade do ataque principal (sempre a última opção)
-				opcoes = _sortear_por_peso(_opcoes_ataque(), mini(opcoes_por_escolha_ataque, botoes.size() - 1))
 				opcoes.append_array(_opcao_ataque_principal())
 			_:
 				title_label.text = "⭐ Nível %d ⭐" % pedido["nivel"]
@@ -222,19 +235,22 @@ func _mostrar_proximo() -> void:
 		return
 
 
-# Candidatas de novo ataque: os que ainda estão bloqueados (a roleta escolhe quais aparecem)
+# Candidatas de novo ataque: os da build que ainda estão bloqueados (a roleta escolhe quais aparecem)
 func _opcoes_ataque() -> Array[Dictionary]:
 	var itens: Array = [
 		["bolha", "💧 BOLHA\n\nDispara bolhas no inimigo mais próximo", peso_ataque_bolha],
 		["pulso", "🌀 PULSO\n\nOnda de dano em área ao seu redor", peso_ataque_pulso],
 		["ourico", "🦔 OURIÇO\n\n%d ouriços girando ao seu redor" % Player.OURICOS_INICIAIS, peso_ataque_ourico],
+		["agua_viva", "⚡ ÁGUA-VIVA\n\nZona elétrica: choque contínuo e deixa lento", peso_ataque_agua_viva],
+		["lula", "🦑 LULA\n\nNuvem de tinta: dano contínuo e deixa os inimigos cegos", peso_ataque_lula],
 	]
 
 	var opcoes: Array[Dictionary] = []
 	for item in itens:
 		var ataque: String = item[0]
-		if is_instance_valid(player) and player.tem_ataque(ataque):
-			continue
+		if is_instance_valid(player):
+			if player.tem_ataque(ataque) or not player.ataque_combina(ataque) or not player.pode_ter_novo_ataque():
+				continue
 
 		opcoes.append({
 			"texto": item[1],
@@ -245,16 +261,19 @@ func _opcoes_ataque() -> Array[Dictionary]:
 	return opcoes
 
 
-# Upgrade do ataque principal do personagem. Hoje só existe o tubarão (espadada):
-# cada escolha soma 1 golpe sucessivo. Some da lista quando chega no máximo.
+# Upgrade do ataque principal da build. Espadachim: +1 golpe sucessivo na espadada.
+# Bolhudo: +1 bolha por disparo (em leque). Some da lista quando chega no máximo.
 func _opcao_ataque_principal() -> Array[Dictionary]:
 	var opcoes: Array[Dictionary] = []
-	if not is_instance_valid(player) or player.golpes_extras >= Player.GOLPES_EXTRAS_MAXIMO:
+	if not is_instance_valid(player) or player.golpes_extras >= player.maximo_golpes_extras():
 		return opcoes
 
-	var golpes_atuais: int = 1 + player.golpes_extras
+	var atuais: int = 1 + player.golpes_extras
+	var texto: String = "⚔️ ESPADADA\n\n+1 golpe sucessivo\n(agora: %d → %d)" % [atuais, atuais + 1]
+	if player.ataque_principal() == "bolha":
+		texto = "💧 VARINHA DE BOLHAS\n\n+1 bolha por disparo\n(agora: %d → %d)" % [atuais, atuais + 1]
 	opcoes.append({
-		"texto": "⚔️ ESPADADA\n\n+1 golpe sucessivo\n(agora: %d → %d)" % [golpes_atuais, golpes_atuais + 1],
+		"texto": texto,
 		"peso": 1.0,
 		"aplicar": func(p: Player) -> void: p.aumentar_golpes_extras(1),
 	})
@@ -268,6 +287,8 @@ func _opcoes_alcance() -> Array[Dictionary]:
 		["pulso", "🌀 PULSO", "Raio do pulso", peso_alcance_pulso],
 		["mordida", "🌊 CORTE", "Área do corte", peso_alcance_corte],
 		["ourico", "🦔 OURIÇO", "Tamanho do ouriço", peso_alcance_ourico],
+		["agua_viva", "⚡ ÁGUA-VIVA", "Raio da zona elétrica", peso_alcance_agua_viva],
+		["lula", "🦑 LULA", "Tamanho da nuvem de tinta", peso_alcance_lula],
 	]
 
 	var opcoes: Array[Dictionary] = []
@@ -275,12 +296,15 @@ func _opcoes_alcance() -> Array[Dictionary]:
 		var ataque: String = item[0]
 		var atual: int = 0
 		if is_instance_valid(player):
-			if not player.tem_ataque(ataque):
+			# Sem o ataque, ou já no tamanho máximo: não aparece
+			if not player.tem_ataque(ataque) or player.alcance_no_maximo(ataque):
 				continue
 			atual = player.alcance_extra_percentual(ataque)
 
 		opcoes.append({
-			"texto": "%s\n\n%s +%d%%\n(atual: +%d%%)" % [item[1], item[2], int(BONUS_ALCANCE * 100), atual],
+			"texto": "%s\n\n%s +%d%%\n(atual: +%d%%  •  máx. +%d%%)" % [
+				item[1], item[2], int(BONUS_ALCANCE * 100), atual, roundi((Player.ALCANCE_MAXIMO - 1.0) * 100.0)
+			],
 			"peso": item[3],
 			"aplicar": func(p: Player) -> void: p.aumentar_alcance(ataque, BONUS_ALCANCE),
 		})
@@ -306,5 +330,6 @@ func _on_botao_pressed(indice: int) -> void:
 
 	var aplicar: Callable = opcoes_atuais[indice]["aplicar"]
 	aplicar.call(player)
+	Sons.tocar("escolha")
 
 	_escolher_upgrade()

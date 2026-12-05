@@ -116,3 +116,4 @@ func _tentar_ferir(corpo: Node, cadencia: float) -> void:
 
 	_proximo_dano[id] = agora + int(intervalo_dano / cadencia * 1000.0)
 	corpo.take_damage(player.attack_damage + dano_proprio)
+	Sons.tocar("ourico_hit", corpo.global_position)

@@ -31,6 +31,7 @@ func _ready() -> void:
 	_montar_conteudo()
 
 	MusicaFundo.stream_paused = true
+	MusicaFundo.parar_boss(0.0) # morreu no boss: a música dele não pode continuar
 
 	_botao_retry.grab_focus()
 	_mostrar_resultados()
