@@ -31,6 +31,7 @@ func _on_timeout() -> void:
 	if player.has_method("tem_ataque") and not player.tem_ataque("pulso"):
 		return
 
+	Sons.tocar("pulso")
 	_deal_damage()
 	_spawn_visual()
 
@@ -43,7 +44,8 @@ func _deal_damage() -> void:
 		if not is_instance_valid(inimigo) or not inimigo.visible:
 			continue
 
-		if global_position.distance_to(inimigo.global_position) <= radius:
+		var alvo_p: Vector2 = EfeitosAtaque.ponto_alvo(inimigo, global_position, inimigo.global_position)
+		if global_position.distance_to(alvo_p) <= radius:
 			if inimigo.has_method("take_damage"):
 				inimigo.take_damage(dano_final)
 

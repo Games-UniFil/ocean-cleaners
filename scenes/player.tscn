@@ -5,9 +5,6 @@
 [ext_resource type="Script" uid="uid://nshov8hsl060" path="res://scripts/abilities/ability_mordida.gd" id="3_mordida"]
 [ext_resource type="Script" uid="uid://c4bdm52o18twe" path="res://scripts/abilities/ability_redemoinho.gd" id="4_redemoinho"]
 [ext_resource type="Script" uid="uid://bdi3dcmygdkdn" path="res://scripts/abilities/ability_jato_bolhas.gd" id="5_bolhas"]
-[ext_resource type="AudioStream" uid="uid://p4w3ccqhea5p" path="res://assets/sfx/lolo_s-shoot-474072.mp3" id="6_tuyoq"]
-[ext_resource type="AudioStream" uid="uid://cqmbic8cd44do" path="res://assets/sfx/spacey_novanox-charge-up-sound-effect-447383.mp3" id="7_fjrip"]
-[ext_resource type="AudioStream" uid="uid://blit54tc4ci3g" path="res://assets/sfx/alphix-game-over-417465.mp3" id="8_smehm"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_0e48y"]
 radius = 28.01785
@@ -220,10 +217,10 @@ texture_filter = 1
 script = ExtResource("1_0e48y")
 
 [node name="Camera2D" type="Camera2D" parent="player" unique_id=2088026523]
-limit_left = -64
-limit_top = -97
-limit_right = 2465
-limit_bottom = 1495
+limit_left = -758
+limit_top = -517
+limit_right = 3148
+limit_bottom = 1887
 
 [node name="Sprite2D" type="Sprite2D" parent="player" unique_id=2009056965]
 position = Vector2(0, -36)
@@ -274,11 +271,6 @@ player_path = NodePath("../..")
 
 [node name="Timer" type="Timer" parent="player/Habilidades/JatoBolhas" unique_id=1997318869]
 
-[node name="SomAtaque" type="AudioStreamPlayer2D" parent="player" unique_id=1032503775]
-stream = ExtResource("6_tuyoq")
 
-[node name="SomDano" type="AudioStreamPlayer2D" parent="player" unique_id=1458448809]
-stream = ExtResource("7_fjrip")
 
 [node name="SomGameOver" type="AudioStreamPlayer2D" parent="player" unique_id=983973973]
-stream = ExtResource("8_smehm")

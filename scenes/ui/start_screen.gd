@@ -1,12 +1,14 @@
 extends Control
-## Menu inicial: fundo do oceano com bolhas, título, seletor de personagem
-## (setas para trocar) e botão de começar. Personagens bloqueados ficam escurecidos
-## ("em breve") e o botão de começar fica cinza e sem clique.
+## Menu inicial: fundo do oceano com bolhas, título, seletor de BUILD (setas para
+## trocar) e botão de começar. A build define o ataque inicial do tubarão, o item na
+## mão dele e quais ataques ele pode pegar na partida (ver Player.BUILDS).
+## Entradas bloqueadas ficam escurecidas ("em breve") e o botão fica cinza e sem clique.
 ## A interface é montada em código, então esta cena só precisa deste script e da música.
 
 const CENA_JOGO := "res://scenes/maps/testmapa.tscn"
 const TEX_FUNDO := "res://assets/ui/start_bg.png"
 const TEX_TUBARAO := "res://assets/ui/shark_hero.png"
+const TEX_TUBARAO_BOLHAS := "res://assets/ui/shark_hero_bolhas.png"
 
 const COR_DESTAQUE := Color(0.10, 0.80, 0.80)
 const COR_DESTAQUE_ESCURA := Color(0.05, 0.45, 0.47)
@@ -15,19 +17,18 @@ const COR_BLOQUEADO := Color(0.42, 0.47, 0.52)
 
 @onready var musica_menu: AudioStreamPlayer = $MusicaLobby
 
-# Lista de personagens. Para adicionar um novo no futuro: "disponivel": true e a textura dele.
+# Builds do tubarão. "id" tem que existir em Player.BUILDS. Para uma build nova:
+# crie ela no Player e adicione aqui com a textura do retrato.
 var personagens: Array[Dictionary] = [
 	{
-		"id": "tubarao", "nome": "Tubarão", "desc": "Guerreiro das profundezas",
+		"id": "espadachim", "nome": "Espadachim", "desc": "Espada e escudo  •  corpo a corpo",
+		"ataques": "Pode pegar: Água-viva  •  Pulso  •  Ouriço",
 		"disponivel": true, "textura": TEX_TUBARAO,
 	},
 	{
-		"id": "futuro_1", "nome": "???", "desc": "Um novo herói está a caminho...",
-		"disponivel": false, "textura": TEX_TUBARAO,
-	},
-	{
-		"id": "futuro_2", "nome": "???", "desc": "Um novo herói está a caminho...",
-		"disponivel": false, "textura": TEX_TUBARAO,
+		"id": "bolhudo", "nome": "Bolhudo", "desc": "Varinha de bolhas  •  à distância",
+		"ataques": "Pode pegar: Lula  •  Água-viva  •  Ouriço",
+		"disponivel": true, "textura": TEX_TUBARAO_BOLHAS,
 	},
 ]
 
@@ -81,6 +82,7 @@ func _ready() -> void:
 	_atualizar_personagem(0)
 
 	MusicaFundo.stream_paused = true
+	MusicaFundo.parar_boss(0.0)
 
 	# A música do menu também precisa repetir (o MP3 não faz loop sozinho)
 	if musica_menu.stream is AudioStreamMP3:
@@ -376,6 +378,7 @@ func _estilo(cor: Color, borda: Color, raio: int, borda_baixo: int) -> StyleBoxF
 # Troca de personagem
 # ------------------------------
 func _trocar(direcao: int) -> void:
+	Sons.tocar("clique")
 	indice = wrapi(indice + direcao, 0, personagens.size())
 	_atualizar_personagem(direcao)
 
@@ -394,7 +397,7 @@ func _atualizar_personagem(direcao: int) -> void:
 	_desc.text = p["desc"]
 
 	if disponivel:
-		_status.text = "DISPONÍVEL"
+		_status.text = p.get("ataques", "DISPONÍVEL")
 		_status.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65))
 	else:
 		_status.text = "EM BREVE"
@@ -456,8 +459,9 @@ func _on_start_pressed() -> void:
 	if not p["disponivel"]:
 		return
 
-	# Guarda o personagem escolhido para o jogo ler depois (por enquanto só o tubarão)
-	get_tree().set_meta("personagem_escolhido", p["id"])
+	# Guarda a build escolhida: o Player lê no _ready (ataque inicial, sprite e ataques possíveis)
+	get_tree().set_meta("build_inicial", p["id"])
+	Sons.tocar("escolha")
 
 	musica_menu.stop()
 	MusicaFundo.reiniciar()

@@ -78,6 +78,7 @@ func _ready() -> void:
 		)
 		gerenciador.nivel_subiu.connect(_on_nivel_subiu)
 		gerenciador.dificuldade_subiu.connect(_on_dificuldade_subiu)
+		gerenciador.portal_aberto.connect(_on_portal_aberto)
 		
 	else:
 		push_warning(
@@ -233,35 +234,82 @@ func _update_timer_label() -> void:
 
 	timer_label.text = "%02d:%02d" % [minutes, seconds]
 
-# Aviso rápido no topo quando os inimigos ficam mais fortes
-func _on_dificuldade_subiu(nivel: int) -> void:
+# ------------------------------
+# Avisos (fila: um de cada vez, nunca um em cima do outro)
+# ------------------------------
+var _fila_avisos: Array[Dictionary] = []
+var _aviso_atual: Label = null
+
+
+## Mostra um aviso no topo da tela. Se já houver um aparecendo, este espera a vez.
+## Avisos iguais que já estão na fila não se repetem.
+func avisar(texto: String, cor: Color, segundos: float = 2.5, tamanho: int = 30) -> void:
+	for a in _fila_avisos:
+		if a["texto"] == texto:
+			return
+	if is_instance_valid(_aviso_atual) and _aviso_atual.text == texto:
+		return
+	_fila_avisos.append({"texto": texto, "cor": cor, "segundos": segundos, "tamanho": tamanho})
+	if not is_instance_valid(_aviso_atual):
+		_proximo_aviso()
+
+
+func _proximo_aviso() -> void:
+	_aviso_atual = null
+	if _fila_avisos.is_empty():
+		return
+	var dados: Dictionary = _fila_avisos.pop_front()
+	Sons.tocar("sonar")
+	# Com fila esperando, cada aviso fica menos tempo na tela
+	var segundos: float = dados["segundos"] if _fila_avisos.is_empty() else minf(dados["segundos"], 1.8)
+
 	var aviso := Label.new()
-	aviso.text = "OS INIMIGOS FICARAM MAIS FORTES!  (Dificuldade %d)" % nivel
+	aviso.text = dados["texto"]
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var tamanho: int = 30
+	var tamanho: int = dados["tamanho"]
 	if _eh_celular():
 		tamanho = int(tamanho * escala_hud_celular)
 	aviso.add_theme_font_size_override("font_size", tamanho)
-	aviso.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
+	aviso.add_theme_color_override("font_color", dados["cor"])
 	aviso.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	aviso.add_theme_constant_override("outline_size", 8)
-
 	add_child(aviso)
+	_aviso_atual = aviso
+
 	# Largura total da tela com o texto centralizado (sempre fica no meio)
 	var fator: float = escala_hud_celular if _eh_celular() else 1.0
+	var linhas: int = aviso.text.count("
+") + 1
 	aviso.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	aviso.offset_top = 200.0 * fator
-	aviso.offset_bottom = 200.0 * fator + tamanho * 1.6
+	aviso.offset_bottom = 200.0 * fator + tamanho * 1.6 * linhas
 
+	# Entra descendo um pouco, espera e sai subindo
+	aviso.modulate.a = 0.0
+	aviso.position.y -= 20.0
+	var y_final: float = aviso.position.y + 20.0
 	var tw := aviso.create_tween()
-	tw.tween_interval(2.5)
-	tw.tween_property(aviso, "modulate:a", 0.0, 0.8)
+	tw.tween_property(aviso, "modulate:a", 1.0, 0.25)
+	tw.parallel().tween_property(aviso, "position:y", y_final, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(segundos)
+	tw.tween_property(aviso, "modulate:a", 0.0, 0.35)
+	tw.parallel().tween_property(aviso, "position:y", y_final - 20.0, 0.35)
 	tw.tween_callback(aviso.queue_free)
+	tw.tween_callback(_proximo_aviso)
+
+
+# Aviso quando os inimigos ficam mais fortes
+func _on_dificuldade_subiu(nivel: int) -> void:
+	avisar("OS INIMIGOS FICARAM MAIS FORTES!  (Dificuldade %d)" % nivel, Color(1.0, 0.45, 0.4), 2.5)
+
+
+func _on_portal_aberto() -> void:
+	avisar("UM PORTAL SE ABRIU NO MAPA!", Color(0.55, 0.85, 1.0), 3.0)
 
 
 func _on_nivel_subiu(novo_nivel: int) -> void:
+	Sons.tocar("level_up")
 	upgrade_panel.mostrar_upgrade(novo_nivel)
 
 
